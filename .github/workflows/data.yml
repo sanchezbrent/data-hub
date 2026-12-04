@@ -1,0 +1,80 @@
+name: data
+
+# Generate and validate the feed before publishing it and notifying Boardwalk.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: boardwalk-data
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Make the feed
+        run: node scripts/make-feed.mjs "$RUNNER_TEMP/boardwalk-feed.json"
+
+      - name: Validate the feed
+        run: node scripts/validate-feed.mjs "$RUNNER_TEMP/boardwalk-feed.json"
+
+      - name: Commit the feed to boardwalk-data
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin boardwalk-data >/dev/null; then
+            git fetch --depth 1 origin boardwalk-data
+            git worktree add "$RUNNER_TEMP/data" FETCH_HEAD
+          else
+            git worktree add --detach "$RUNNER_TEMP/data"
+            git -C "$RUNNER_TEMP/data" switch --orphan boardwalk-data
+          fi
+          FEED_PATH=$(jq -er '.datasets[0].feed' boardwalk-plugin.json)
+          mkdir -p "$(dirname "$RUNNER_TEMP/data/$FEED_PATH")"
+          cp "$RUNNER_TEMP/boardwalk-feed.json" "$RUNNER_TEMP/data/$FEED_PATH"
+          git -C "$RUNNER_TEMP/data" add -- "$FEED_PATH"
+          git -C "$RUNNER_TEMP/data" commit -m "Publish Boardwalk feed"
+          git -C "$RUNNER_TEMP/data" push origin HEAD:refs/heads/boardwalk-data
+          echo "sha=$(git -C "$RUNNER_TEMP/data" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Runs only when the repository variable NUDGE_URL is set. Without it, Boardwalk's twice-daily
+      # sweep reads the boardwalk-data branch head instead (see README).
+      - name: Send the nudge
+        if: vars.NUDGE_URL != ''
+        env:
+          NUDGE_URL: ${{ vars.NUDGE_URL }}
+          FEED_COMMIT: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -sS --fail-with-body -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=boardwalk-plugin-nudge" | jq -er .value)
+          BODY=$(jq -ce --arg commit "$FEED_COMMIT" \
+            '{plugin: .id, dataset: .datasets[0].key, commit: $commit}' boardwalk-plugin.json)
+          REPLY="$RUNNER_TEMP/boardwalk-nudge.json"
+          CODE=$(curl -sS --retry 3 -o "$REPLY" -w '%{http_code}' -X POST "$NUDGE_URL" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "$BODY")
+          echo "Boardwalk nudge returned HTTP $CODE"
+          if [[ "$CODE" != 202 ]]; then
+            jq -c '{error, reason} | with_entries(select(.value != null))' "$REPLY" || echo "Boardwalk did not return a JSON error."
+          fi
+          test "$CODE" = 202

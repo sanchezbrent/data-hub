@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "boardwalk-electricity-starter",
+  "name": "New Jersey electricity",
+  "description": "Residential electricity prices in New Jersey from EIA table 5.6.A.",
+  "maintainers": ["jamditis"],
+  "version": "0.1.0",
+  "hostApi": "2026-12",
+  "permissions": ["datasets:connect"],
+  "datasets": [{
+    "key": "electricity-price",
+    "title": "Residential electricity price in New Jersey",
+    "kind": "dataset-release",
+    "visibility": "public",
+    "schema": "schemas/electricity-price.schema.json",
+    "feed": "data/electricity-price.json"
+  }],
+  "screens": [],
+  "embeds": [],
+  "secrets": []
+}
