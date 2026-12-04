@@ -1,6 +1,6 @@
 {
   "feedVersion": 1,
-  "plugin": "boardwalk-electricity-starter",
+  "plugin": "data-hub",
   "dataset": "electricity-price",
   "generatedAt": "2026-12-03T23:00:00Z",
   "data": {

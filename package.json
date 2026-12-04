@@ -1,8 +1,8 @@
 {
-  "name": "boardwalk-plugin-template",
+  "name": "boardwalk-data-hub",
   "version": "0.1.0",
   "private": true,
-  "description": "Starter for a Boardwalk dataset-release plugin.",
+  "description": "New Jersey electricity dataset plugin for the NJ PBS Data Hub.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.18 <23" },

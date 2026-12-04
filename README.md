@@ -1,13 +1,21 @@
-# Boardwalk data plugin starter
+# Data Hub Boardwalk plugin
 
-Use this GitHub template to publish one dataset into Boardwalk, the NJ PBS content management system. The example uses New Jersey residential electricity prices from the [U.S. Energy Information Administration](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a). The workflow republishes the sample with a new timestamp until you supply new data.
+This repository supplies New Jersey residential electricity price releases to the NJ PBS Data Hub through Boardwalk. It was created from the [official Boardwalk plugin template](https://github.com/CenterCoopMedia/boardwalk-plugin-template).
 
-## Create your plugin
+The included electricity data is the template's saved sample from the [U.S. Energy Information Administration](https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a). The **data** workflow copies that sample with a new feed timestamp; it does not fetch new figures from EIA or change the source verification date. Check the source figures and dates before approving a production feed.
 
-1. Open the [official Boardwalk repository](https://github.com/CenterCoopMedia/boardwalk-plugin-template) and choose **Use this template**, then **Create a new repository**. Create a public repository with just the default branch so Boardwalk can read the manifest, schema and feeds from GitHub.
-2. In `boardwalk-plugin.json`, give your plugin a unique lowercase `id`, a name, a description and at least one maintainer's GitHub login. Set the dataset key, title, schema path and feed path for your dataset. Keep the `dataset-release` kind and `datasets:connect` permission.
-3. Replace `data` in the sample with your own release, including its source, dates and reuse rights. Save the sample as `samples/<dataset key>.json` and match its `plugin` and `dataset` to the manifest's `id` and dataset key. Update the JSON Schema if your data needs different constraints. `data.yml` reads the plugin ID, dataset key and destination path from the manifest.
-4. Check your changes with Node.js 22.18 or later in the 22.x series, then commit them to the default branch. Boardwalk installs from the full commit SHA on that branch.
+## Repository configuration
+
+- Repository: `sanchezbrent/data-hub`; default branch: `main`.
+- Plugin ID: `data-hub`; name: **Data Hub**; version: `0.1.0`.
+- Maintainer: `sanchezbrent`.
+- Dataset key: `electricity-price`; sample: `samples/electricity-price.json`.
+- Schema: `schemas/electricity-price.schema.json`; published feed: `data/electricity-price.json` on `boardwalk-data`.
+- Permission: `datasets:connect`. This first version supplies data without a separate staff screen or embed.
+
+Keep the plugin ID and dataset key stable after installation. The feed's `plugin` and `dataset` must match them.
+
+Use Node.js 22.18 or later in the 22.x series to check changes:
 
 ```sh
 npm ci --ignore-scripts
@@ -15,26 +23,26 @@ npm run check:intake
 npm test
 ```
 
-`npm test` also checks the manifest rules that this starter uses to publish a feed, such as the `datasets:connect` permission.
+The intake check needs GNU tar on Linux or WSL. GitHub's **Check plugin** workflow runs it on Ubuntu.
 
 ## Publish your first GitHub release
 
 You need write access to your plugin repository. Merge the plugin files into your default branch and confirm that **Check plugin** passes there before you create the release.
 
 1. Open **Releases** in your repository and select **Draft a new release**. You can also add `/releases/new` to the end of your repository address to open the form.
-2. In **Choose a tag**, enter `v` followed by the version in `boardwalk-plugin.json`. For example, use `v0.1.0` for the starter's `0.1.0`. Select **Create new tag**. The tag marks the exact copy of the plugin you are releasing.
+2. In **Choose a tag**, enter `v` followed by the version in `boardwalk-plugin.json`. For this version, use `v0.1.0`. Select **Create new tag**. The tag marks the exact copy of the plugin you are releasing.
 3. In **Target**, choose your default branch, usually `main`. That branch holds the plugin files and the workflow that sends feeds. The `boardwalk-data` branch holds feed files.
-4. Enter a release title, such as `New Jersey electricity 0.1.0`, and a short description of what the plugin supplies. Leave **This is a pre-release** clear for the first version you want staff to use.
-5. Select **Publish release**. Open the published release and share its address with your Boardwalk admin. It looks like `https://github.com/your-newsroom/electricity-plugin/releases/tag/v0.1.0`. Ask the admin to review that release when they install the plugin.
+4. Enter a release title, such as `Data Hub 0.1.0`, and a short description of what the plugin supplies. Note that the repository setup was edited with OpenAI Codex; Boardwalk uses this information to select a reviewer from another model provider. Leave **This is a pre-release** clear for the first version you want staff to use.
+5. Select **Publish release**. Open the published release and share its address with your Boardwalk admin. It looks like `https://github.com/sanchezbrent/data-hub/releases/tag/v0.1.0`. Ask the admin to review that release when they install the plugin.
 
 See [GitHub's release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository#creating-a-release) for the form and access requirements.
 
 ## Publish the first feed
 
 1. Ask a Boardwalk publisher to create and approve a dataset in **Content library → Datasets**, or identify an existing approved dataset. A draft or review on that dataset holds incoming feeds.
-2. In Boardwalk's **Plugins** library, an admin chooses **Install a plugin**, enters your GitHub `owner/repository` and full commit SHA, and confirms the install. The admin opens the plugin and chooses **Turn on**.
+2. In Boardwalk's **Plugins** library, an admin chooses **Install a plugin**, enters `sanchezbrent/data-hub` and the full 40-character commit SHA from the released commit on `main`, and confirms the install. The admin opens the plugin and chooses **Turn on**.
 3. The publisher selects the approved Boardwalk dataset in the plugin's **Data connections** and chooses **Connect**.
-4. In your GitHub repository, open **Settings**, then **Secrets and variables**, **Actions**, and **Variables**. Select **New repository variable** and name it `NUDGE_URL`. Paste the nudge URL for the Boardwalk environment where staff installed your plugin. Ask the admin for the URL. For Boardwalk development, use `https://dev-cms-api.njpbs.org/cmsPluginNudge`. The starter already sets `boardwalk-plugin-nudge` as the token audience in `.github/workflows/data.yml`. GitHub issues the short-lived token when the workflow runs.
+4. In your GitHub repository, open **Settings**, then **Secrets and variables**, **Actions**, and **Variables**. Select **New repository variable** and name it `NUDGE_URL`. Paste the nudge URL for the Boardwalk environment where staff installed your plugin. Ask the admin for the URL. For production Boardwalk at `admin.njpbs.org`, use `https://api.njpbs.org/cmsPluginNudge`. For Boardwalk development, use `https://dev-cms-api.njpbs.org/cmsPluginNudge`. The starter already sets `boardwalk-plugin-nudge` as the token audience in `.github/workflows/data.yml`. GitHub issues the short-lived token when the workflow runs.
 5. With write access to your repository, open **Actions**, select **data**, then select **Run workflow**. Choose your default branch, usually `main`, and select **Run workflow** again. The workflow validates the feed and creates `boardwalk-data` on the first run. It then tells Boardwalk where to find the feed.
 6. Open the completed GitHub run and confirm that **Send the nudge** accepted the feed notice with HTTP 202. In Boardwalk, open **Plugins**, select your plugin, and find the dataset under **Data connections**. Select **Check for updates** if the waiting feed has yet to appear. Check the dataset title before you select **Approve**, then **Approve and publish**. Confirm **Last published** and the new approved release in the dataset.
 
